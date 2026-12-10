@@ -4,7 +4,7 @@ const serviceSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true },
     date: { type: String, default: () => new Date().toLocaleDateString("vi-VN") },
-    img: { type: String, required: true },
+    img: { type: String, default: "/service_repair_247.png" },
     desc: { type: String, default: "" },
     content: { type: String, default: "" },
     order: { type: Number, default: 0 },

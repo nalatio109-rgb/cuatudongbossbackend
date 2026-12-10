@@ -35,9 +35,14 @@ connectDB().then(() => {
 
 // Middleware
 const allowedOrigins = [
+  "https://danangdoor.com",
+  "https://www.danangdoor.com",
   "https://cuatudongbossfrontend.vercel.app",
-  "http://localhost:3000", 
-  "http://localhost:5173"
+  "http://localhost:3000",
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:3000",
+  "http://127.0.0.1:5173"
 ];
 
 app.use(cors({

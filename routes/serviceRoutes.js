@@ -1,7 +1,38 @@
 import express from "express";
+import mongoose from "mongoose";
 import Service from "../models/Service.js";
 
 const router = express.Router();
+let seedPromise = null;
+
+function sanitizeServicePayload(body = {}) {
+  const { _id, id, __v, createdAt, updatedAt, ...rest } = body;
+  const payload = { ...rest };
+  if (typeof payload.title === "string") {
+    payload.title = payload.title.trim();
+  }
+  if (!payload.img || typeof payload.img !== "string" || !payload.img.trim()) {
+    payload.img = "/service_repair_247.png";
+  }
+  if (payload.order !== undefined) {
+    const numOrder = Number(payload.order);
+    payload.order = Number.isFinite(numOrder) ? numOrder : 0;
+  }
+  return payload;
+}
+
+async function ensureSeededIfEmpty() {
+  if (seedPromise) return seedPromise;
+  seedPromise = (async () => {
+    const count = await Service.countDocuments();
+    if (count === 0) {
+      await Service.insertMany(DEFAULT_SERVICES);
+    }
+  })().finally(() => {
+    seedPromise = null;
+  });
+  return seedPromise;
+}
 
 const DEFAULT_SERVICES = [
   {
@@ -105,13 +136,10 @@ const DEFAULT_SERVICES = [
   }
 ];
 
-// GET /api/services - Lấy danh sách dịch vụ (tự động seed nếu rỗng)
+// GET /api/services - Lấy danh sách dịch vụ (tự động seed nếu rỗng, chống double-seed)
 router.get("/", async (req, res) => {
   try {
-    let count = await Service.countDocuments();
-    if (count === 0) {
-      await Service.insertMany(DEFAULT_SERVICES);
-    }
+    await ensureSeededIfEmpty();
     const services = await Service.find().sort({ order: 1, createdAt: -1 });
     res.status(200).json({ success: true, count: services.length, data: services });
   } catch (error) {
@@ -124,17 +152,15 @@ router.post("/seed", async (req, res) => {
   try {
     if (req.query.reset === "true") {
       await Service.deleteMany({});
-    }
-    const count = await Service.countDocuments();
-    let inserted = [];
-    if (count === 0 || req.query.reset === "true") {
-      inserted = await Service.insertMany(DEFAULT_SERVICES);
+      await Service.insertMany(DEFAULT_SERVICES);
+    } else {
+      await ensureSeededIfEmpty();
     }
     const services = await Service.find().sort({ order: 1, createdAt: -1 });
-    res.status(200).json({ 
-      success: true, 
-      message: `Đã nạp ${inserted.length > 0 ? inserted.length : services.length} dịch vụ`, 
-      data: services 
+    res.status(200).json({
+      success: true,
+      message: `Đã nạp ${services.length} dịch vụ`,
+      data: services
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -144,7 +170,11 @@ router.post("/seed", async (req, res) => {
 // GET /api/services/:id
 router.get("/:id", async (req, res) => {
   try {
-    const service = await Service.findById(req.params.id);
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy dịch vụ" });
+    }
+    const service = await Service.findById(id);
     if (!service) {
       return res.status(404).json({ success: false, message: "Không tìm thấy dịch vụ" });
     }
@@ -157,7 +187,8 @@ router.get("/:id", async (req, res) => {
 // POST /api/services - Thêm dịch vụ mới
 router.post("/", async (req, res) => {
   try {
-    const service = await Service.create(req.body);
+    const payload = sanitizeServicePayload(req.body);
+    const service = await Service.create(payload);
     res.status(201).json({ success: true, data: service });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -167,7 +198,12 @@ router.post("/", async (req, res) => {
 // PUT /api/services/:id - Cập nhật dịch vụ
 router.put("/:id", async (req, res) => {
   try {
-    const service = await Service.findByIdAndUpdate(req.params.id, req.body, {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ success: false, message: "ID dịch vụ không hợp lệ để cập nhật" });
+    }
+    const payload = sanitizeServicePayload(req.body);
+    const service = await Service.findByIdAndUpdate(id, payload, {
       new: true,
       runValidators: true
     });
@@ -183,7 +219,11 @@ router.put("/:id", async (req, res) => {
 // DELETE /api/services/:id - Xóa dịch vụ
 router.delete("/:id", async (req, res) => {
   try {
-    const service = await Service.findByIdAndDelete(req.params.id);
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(404).json({ success: false, message: "ID dịch vụ không hợp lệ để xóa" });
+    }
+    const service = await Service.findByIdAndDelete(id);
     if (!service) {
       return res.status(404).json({ success: false, message: "Không tìm thấy dịch vụ để xóa" });
     }
