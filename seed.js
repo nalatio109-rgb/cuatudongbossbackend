@@ -145,7 +145,6 @@ const sampleProducts = [
     badge: "SIÊU BỀN",
     price: "1.850.000đ/m2"
   },
-
   // 4. CỔNG CỬA TỰ ĐỘNG
   {
     category: "cuatudong",
@@ -169,7 +168,6 @@ const sampleProducts = [
     badge: "HOT",
     price: "18.500.000đ/bộ"
   },
-
   // 5. NHÔM KÍNH
   {
     category: "nhomkinh",
@@ -183,7 +181,6 @@ const sampleProducts = [
     price: "2.200.000đ/m2"
   }
 ];
-
 const sampleProjects = [
   {
     title: "Cửa Trượt Siêu Thị Lotte Đà Nẵng",
@@ -218,7 +215,6 @@ const sampleProjects = [
     completedDate: "05/2024"
   }
 ];
-
 const sampleNews = [
   {
     title: "Cách chọn cửa cuốn phù hợp cho ngôi nhà của bạn",
@@ -245,7 +241,6 @@ const sampleNews = [
     content: "Cửa khe thoáng giúp tối ưu không gian sống..."
   }
 ];
-
 const sampleServices = [
   {
     title: "CÁCH CHỐNG BÃO CHO CỬA CUỐN HIỆU QUẢ",
@@ -347,7 +342,6 @@ const sampleServices = [
     phone: "0904.678.323"
   }
 ];
-
 const seedData = async () => {
   try {
     const mongoUri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/boss_danang";
