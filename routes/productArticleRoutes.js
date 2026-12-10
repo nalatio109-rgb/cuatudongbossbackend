@@ -14,6 +14,5 @@ router.post("/seed-defaults", seedDefaultArticles);
 router.get("/:code", getArticleByCode);
 router.post("/", upsertArticle);
 router.delete("/:code", deleteArticle);
-
 export default router;
 
