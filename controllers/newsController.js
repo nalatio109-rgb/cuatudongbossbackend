@@ -73,10 +73,14 @@ export const getNewsById = async (req, res) => {
   }
 };
 
+const isValidObjectId = (id) => typeof id === "string" && /^[0-9a-fA-F]{24}$/.test(id.trim());
+
 // POST /api/news
 export const createNews = async (req, res) => {
   try {
     const payload = { ...req.body };
+    delete payload._id;
+    delete payload.id;
     if (!payload.slug || payload.slug.trim() === "") {
       payload.slug = slugify(payload.title || "");
     }
@@ -90,7 +94,12 @@ export const createNews = async (req, res) => {
 // PUT /api/news/:id
 export const updateNews = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy bài viết để cập nhật" });
+    }
     const payload = { ...req.body };
+    delete payload._id;
+    delete payload.id;
     if (!payload.slug || payload.slug.trim() === "") {
       payload.slug = slugify(payload.title || "");
     }
@@ -110,6 +119,9 @@ export const updateNews = async (req, res) => {
 // DELETE /api/news/:id
 export const deleteNews = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy bài viết" });
+    }
     const article = await News.findByIdAndDelete(req.params.id);
     if (!article) {
       return res.status(404).json({ success: false, message: "Không tìm thấy bài viết" });
