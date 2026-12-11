@@ -37,9 +37,14 @@ export const getProjects = async (req, res) => {
   }
 };
 
+const isValidObjectId = (id) => typeof id === "string" && /^[0-9a-fA-F]{24}$/.test(id.trim());
+
 // GET /api/projects/:id
 export const getProjectById = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy dự án" });
+    }
     const project = await Project.findById(req.params.id);
     if (!project) {
       return res.status(404).json({ success: false, message: "Không tìm thấy dự án" });
@@ -53,7 +58,10 @@ export const getProjectById = async (req, res) => {
 // POST /api/projects
 export const createProject = async (req, res) => {
   try {
-    const newProject = await Project.create(req.body);
+    const cleanData = { ...req.body };
+    delete cleanData._id;
+    delete cleanData.id;
+    const newProject = await Project.create(cleanData);
     res.status(201).json({ success: true, data: newProject });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -63,7 +71,13 @@ export const createProject = async (req, res) => {
 // PUT /api/projects/:id
 export const updateProject = async (req, res) => {
   try {
-    const updatedProject = await Project.findByIdAndUpdate(req.params.id, req.body, {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy dự án để cập nhật" });
+    }
+    const cleanData = { ...req.body };
+    delete cleanData._id;
+    delete cleanData.id;
+    const updatedProject = await Project.findByIdAndUpdate(req.params.id, cleanData, {
       new: true,
       runValidators: true
     });
@@ -79,6 +93,9 @@ export const updateProject = async (req, res) => {
 // DELETE /api/projects/:id
 export const deleteProject = async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy dự án" });
+    }
     const deletedProject = await Project.findByIdAndDelete(req.params.id);
     if (!deletedProject) {
       return res.status(404).json({ success: false, message: "Không tìm thấy dự án" });
