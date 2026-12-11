@@ -374,5 +374,4 @@ const seedData = async () => {
     process.exit(1);
   }
 };
-
 seedData();

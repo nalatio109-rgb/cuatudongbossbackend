@@ -1,16 +1,9 @@
 import ProductArticle from "../models/ProductArticle.js";
-import { DEFAULT_PRODUCT_ARTICLES } from "../data/defaultProductArticles.js";
 
 // GET /api/product-articles
 export const getAllArticles = async (req, res) => {
   try {
-    let articles = await ProductArticle.find().sort({ updatedAt: -1 });
-
-    // Auto-seed if empty
-    if (!articles || articles.length === 0) {
-      await ProductArticle.insertMany(DEFAULT_PRODUCT_ARTICLES);
-      articles = await ProductArticle.find().sort({ updatedAt: -1 });
-    }
+    const articles = await ProductArticle.find().sort({ updatedAt: -1 });
 
     res.json({
       success: true,
@@ -23,33 +16,22 @@ export const getAllArticles = async (req, res) => {
   }
 };
 
+const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 // GET /api/product-articles/:code
 export const getArticleByCode = async (req, res) => {
   try {
     const { code } = req.params;
-    const regex = new RegExp(`^${code}$`, "i");
+    const regex = new RegExp(`^${escapeRegex(code)}$`, "i");
 
     // 1. Find in MongoDB
-    let article = await ProductArticle.findOne({
+    const article = await ProductArticle.findOne({
       $or: [
         { productCode: regex },
         { productId: code },
         { "seo.slug": regex }
       ]
     });
-
-    // 2. Fallback in default seed data
-    if (!article) {
-      const foundDefault = DEFAULT_PRODUCT_ARTICLES.find(
-        (a) =>
-          a.productCode.toLowerCase() === code.toLowerCase() ||
-          (a.productId && a.productId.toLowerCase() === code.toLowerCase()) ||
-          (a.seo?.slug && a.seo.slug.toLowerCase() === code.toLowerCase())
-      );
-      if (foundDefault) {
-        article = foundDefault;
-      }
-    }
 
     if (!article) {
       return res.status(404).json({
@@ -86,7 +68,7 @@ export const upsertArticle = async (req, res) => {
       return res.status(400).json({ success: false, message: "Mã sản phẩm (productCode) là bắt buộc." });
     }
 
-    const regex = new RegExp(`^${productCode.trim()}$`, "i");
+    const regex = new RegExp(`^${escapeRegex(productCode.trim())}$`, "i");
 
     const articleData = {
       productId: productId || "",
@@ -129,7 +111,7 @@ export const upsertArticle = async (req, res) => {
 export const deleteArticle = async (req, res) => {
   try {
     const { code } = req.params;
-    const regex = new RegExp(`^${code}$`, "i");
+    const regex = new RegExp(`^${escapeRegex(code)}$`, "i");
     const deleted = await ProductArticle.findOneAndDelete({ productCode: regex });
     if (!deleted) {
       return res.status(404).json({ success: false, message: "Không tìm thấy bài viết để xóa." });
@@ -140,15 +122,14 @@ export const deleteArticle = async (req, res) => {
   }
 };
 
-// POST /api/product-articles/seed-defaults
+// POST /api/product-articles/seed-defaults (Cleared: no static sample articles)
 export const seedDefaultArticles = async (req, res) => {
   try {
     await ProductArticle.deleteMany({});
-    const inserted = await ProductArticle.insertMany(DEFAULT_PRODUCT_ARTICLES);
     res.json({
       success: true,
-      message: `Đã khôi phục thành công ${inserted.length} bài viết sản phẩm mẫu chuẩn!`,
-      data: inserted
+      message: "Đã xóa toàn bộ bài viết mẫu tĩnh khỏi hệ thống!",
+      data: []
     });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
